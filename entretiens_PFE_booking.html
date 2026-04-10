@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Entretiens PFE — Réalité virtuelle</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,sans-serif;color:#1a1a1a;background:#f8f7f4}
+  input,textarea,select,button{font-family:inherit}
+  .wrap{max-width:740px;margin:0 auto;padding:1.5rem 1rem 3rem}
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid #e5e3dc}
+  .topbar-title{font-size:15px;font-weight:500}
+  .topbar-sub{font-size:12px;color:#888;margin-top:2px}
+  .view-toggle{display:flex;border:1px solid #ccc;border-radius:8px;overflow:hidden}
+  .view-btn{font-size:12px;padding:6px 14px;border:none;background:transparent;cursor:pointer;color:#888;transition:all .15s}
+  .view-btn.active{background:#7F77DD;color:#fff}
+  h2{font-size:16px;font-weight:500;margin-bottom:1rem}
+  h3{font-size:13px;font-weight:500;margin-bottom:.5rem}
+  p{font-size:13px;color:#666;line-height:1.6}
+  .card{background:#fff;border:1px solid #e5e3dc;border-radius:12px;padding:1rem 1.25rem;margin-bottom:.75rem}
+  .slot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:1rem}
+  .slot-btn{padding:.6rem .75rem;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer;text-align:center;font-size:13px;color:#1a1a1a;transition:all .15s}
+  .slot-btn:hover:not(.taken):not(.selected){background:#f5f5f5}
+  .slot-btn.selected{border:1.5px solid #7F77DD;background:#EEEDFE;color:#3C3489}
+  .slot-btn.taken{background:#f5f5f5;color:#aaa;cursor:not-allowed;border-color:#e5e3dc}
+  .slot-name{font-size:11px;color:#bbb;display:block;margin-top:2px}
+  .form-field{margin-bottom:.75rem}
+  .form-label{font-size:12px;color:#666;margin-bottom:4px;display:block;font-weight:500}
+  input[type=text],textarea{width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;font-size:13px;color:#1a1a1a;background:#fff;outline:none}
+  input[type=text]:focus,textarea:focus{border-color:#7F77DD;box-shadow:0 0 0 2px #EEEDFE}
+  textarea{resize:vertical}
+  .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1.25rem}
+  .stat{background:#f5f5f2;border-radius:8px;padding:.75rem 1rem}
+  .stat-n{font-size:22px;font-weight:500}
+  .stat-l{font-size:11px;color:#888;margin-top:2px}
+  .booking-card{background:#fff;border:1px solid #e5e3dc;border-radius:12px;padding:.875rem 1.125rem;margin-bottom:.625rem}
+  .booking-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem}
+  .booking-name{font-size:14px;font-weight:500}
+  .booking-time{font-size:12px;color:#3C3489;background:#EEEDFE;padding:3px 10px;border-radius:12px}
+  .booking-time.done-badge{background:#E1F5EE;color:#085041}
+  .question-item{font-size:12px;color:#666;padding:4px 0;border-bottom:1px solid #eee;line-height:1.55}
+  .question-item:last-child{border-bottom:none}
+  .question-item::before{content:"·";margin-right:6px;color:#bbb}
+  .btn-primary{display:block;width:100%;padding:.7rem 1rem;background:#7F77DD;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;transition:opacity .15s}
+  .btn-primary:hover{opacity:.9}
+  .btn-small{padding:4px 10px;border:1px solid #ccc;border-radius:8px;background:transparent;font-size:11px;cursor:pointer;color:#666;transition:all .15s}
+  .btn-small:hover{background:#f5f5f5}
+  .btn-small.done{background:#E1F5EE;color:#085041;border-color:#9FE1CB}
+  .btn-danger-sm{padding:4px 10px;border:1px solid #F0997B;border-radius:8px;background:transparent;font-size:11px;cursor:pointer;color:#993C1D}
+  .btn-danger-sm:hover{background:#FAECE7}
+  .notice{background:#EEEDFE;border-radius:8px;padding:.75rem 1rem;font-size:13px;color:#3C3489;margin-bottom:1rem;line-height:1.6}
+  .notice.success{background:#E1F5EE;color:#085041}
+  .notice.error{background:#FCEBEB;color:#791F1F}
+  .filter-row{display:flex;gap:6px;margin-bottom:1rem;flex-wrap:wrap}
+  .filter-chip{font-size:12px;padding:4px 12px;border:1px solid #ccc;border-radius:20px;background:transparent;cursor:pointer;color:#666;transition:all .15s}
+  .filter-chip.active{background:#7F77DD;color:#fff;border-color:#7F77DD}
+  .empty{text-align:center;padding:2rem 1rem;color:#888;font-size:13px}
+  .admin-section{margin-bottom:1.5rem;padding-bottom:1.5rem;border-bottom:1px solid #e5e3dc}
+  .note-input{font-size:12px;padding:4px 8px;border:1px solid #ccc;border-radius:8px;background:#f5f5f2;color:#1a1a1a;width:200px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div style="text-align:center;padding:2rem;color:#888;font-size:13px">Chargement...</div>
+</div>
+
+<script>
+const SLOTS_KEY = 'pfe_slots';
+const BOOKINGS_KEY = 'pfe_bookings';
+
+const DEFAULT_SLOTS = [
+  '09h00','09h20','09h40','10h00','10h20','10h40',
+  '11h00','11h20','11h40','14h00','14h20','14h40',
+  '15h00','15h20','15h40','16h00','16h20','16h40'
+];
+
+let state = {
+  view: 'student',
+  slots: [...DEFAULT_SLOTS],
+  bookings: [],
+  selectedSlot: null,
+  filter: 'all',
+  msg: null,
+  confirmDelete: null
+};
+
+function loadData() {
+  try { const s = localStorage.getItem(SLOTS_KEY); if (s) state.slots = JSON.parse(s); } catch(e) {}
+  try { const b = localStorage.getItem(BOOKINGS_KEY); if (b) state.bookings = JSON.parse(b); } catch(e) {}
+  render();
+}
+
+function saveBookings() {
+  try { localStorage.setItem(BOOKINGS_KEY, JSON.stringify(state.bookings)); } catch(e) {}
+}
+function saveSlots() {
+  try { localStorage.setItem(SLOTS_KEY, JSON.stringify(state.slots)); } catch(e) {}
+}
+
+function getInitials(name) {
+  return name.trim().split(' ').map(w=>w[0]||'').join('').toUpperCase().slice(0,2) || '?';
+}
+
+function avatarColor(name) {
+  const colors = [
+    {bg:'#EEEDFE',color:'#3C3489'},{bg:'#E1F5EE',color:'#085041'},
+    {bg:'#FAECE7',color:'#712B13'},{bg:'#E6F1FB',color:'#0C447C'},
+    {bg:'#FAEEDA',color:'#633806'},{bg:'#EAF3DE',color:'#27500A'}
+  ];
+  let h = 0; for(let c of name) h = (h*31+c.charCodeAt(0))%colors.length;
+  return colors[Math.abs(h)%colors.length];
+}
+
+function render() {
+  const app = document.getElementById('app');
+  app.innerHTML = buildTopbar() + (state.view === 'student' ? buildStudent() : buildAdmin());
+}
+
+function buildTopbar() {
+  return `<div class="topbar">
+    <div>
+      <div class="topbar-title">Entretiens PFE — Réalité virtuelle</div>
+      <div class="topbar-sub">Master 5e année · Direction artistique</div>
+    </div>
+    <div class="view-toggle">
+      <button class="view-btn${state.view==='student'?' active':''}" onclick="switchView('student')">Étudiant</button>
+      <button class="view-btn${state.view==='admin'?' active':''}" onclick="switchView('admin')">Prof</button>
+    </div>
+  </div>`;
+}
+
+function buildStudent() {
+  const taken = state.bookings.map(b=>b.slot);
+  let html = '';
+
+  if (state.msg) {
+    html += `<div class="notice${state.msg.type==='success'?' success':state.msg.type==='error'?' error':''}">${state.msg.text}</div>`;
+  }
+
+  html += `<div class="card">
+    <h2 style="margin-bottom:.25rem">Prendre un créneau</h2>
+    <p style="margin-bottom:1rem">Choisis ton horaire, entre ton prénom et les questions que tu veux aborder pendant l'entretien.</p>
+    <h3>Créneaux disponibles</h3>
+    <div class="slot-grid">`;
+
+  for (const slot of state.slots) {
+    const isTaken = taken.includes(slot);
+    const isSelected = state.selectedSlot === slot;
+    const booking = state.bookings.find(b=>b.slot===slot);
+    if (isTaken) {
+      html += `<div class="slot-btn taken">${slot}<span class="slot-name">${booking?getInitials(booking.name):''}</span></div>`;
+    } else {
+      html += `<button class="slot-btn${isSelected?' selected':''}" onclick="selectSlot('${slot}')">${slot}</button>`;
+    }
+  }
+  html += `</div>`;
+
+  if (state.selectedSlot) {
+    html += `<div style="border-top:1px solid #eee;padding-top:1rem;margin-top:.5rem">
+      <div class="notice">Créneau sélectionné : <strong style="font-weight:500">${state.selectedSlot}</strong></div>
+      <div class="form-field">
+        <label class="form-label">Prénom et nom</label>
+        <input id="inp-name" type="text" placeholder="Ex. Sophie Martin" />
+      </div>
+      <div class="form-field">
+        <label class="form-label">Mes questions / sujets à aborder <span style="font-weight:400;color:#aaa">(une par ligne)</span></label>
+        <textarea id="inp-questions" rows="4" placeholder="Ex.&#10;Comment justifier mon choix AR vs VR ?&#10;Feedback sur mon arbre de décision outil&#10;Validation du workflow Blender → Spline"></textarea>
+      </div>
+      <button class="btn-primary" onclick="submitBooking()">Confirmer ma réservation</button>
+    </div>`;
+  }
+  html += `</div>`;
+
+  if (state.bookings.length > 0) {
+    html += `<div style="margin-top:1.5rem"><h2>Récapitulatif des inscriptions</h2>`;
+    const sorted = [...state.bookings].sort((a,b)=>a.slot.localeCompare(b.slot));
+    for (const b of sorted) {
+      const av = avatarColor(b.name);
+      html += `<div class="booking-card" style="display:flex;align-items:flex-start;gap:12px">
+        <div style="width:36px;height:36px;min-width:36px;border-radius:50%;background:${av.bg};color:${av.color};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500">${getInitials(b.name)}</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:.25rem">
+            <span style="font-size:13px;font-weight:500">${b.name}</span>
+            <span class="booking-time">${b.slot}</span>
+            ${b.done?'<span class="booking-time done-badge">Fait</span>':''}
+          </div>
+          ${b.questions&&b.questions.length
+            ? b.questions.slice(0,2).map(q=>`<div style="font-size:12px;color:#888">· ${q}</div>`).join('')
+              + (b.questions.length>2?`<div style="font-size:12px;color:#bbb">+ ${b.questions.length-2} autre(s)</div>`:'')
+            : '<span style="font-size:12px;color:#bbb">Pas de questions renseignées</span>'}
+        </div>
+      </div>`;
+    }
+    html += `</div>`;
+  }
+
+  return html;
+}
+
+function buildAdmin() {
+  const total = state.bookings.length;
+  const done = state.bookings.filter(b=>b.done).length;
+  const withQ = state.bookings.filter(b=>b.questions&&b.questions.length).length;
+
+  let html = `<div class="stat-row">
+    <div class="stat"><div class="stat-n">${total}</div><div class="stat-l">Inscrits</div></div>
+    <div class="stat"><div class="stat-n">${done}</div><div class="stat-l">Entretiens faits</div></div>
+    <div class="stat"><div class="stat-n">${withQ}</div><div class="stat-l">Ont des questions</div></div>
+  </div>`;
+
+  html += `<div class="admin-section">
+    <h2>Créneaux horaires</h2>
+    <p style="margin-bottom:.75rem">Modifie les créneaux disponibles. Les créneaux déjà réservés ne peuvent pas être supprimés.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.75rem">`;
+  for (const slot of state.slots) {
+    const isTaken = state.bookings.some(b=>b.slot===slot);
+    html += `<div style="display:flex;align-items:center;gap:4px;background:#f5f5f2;border:1px solid #ccc;border-radius:8px;padding:4px 10px">
+      <span style="font-size:13px">${slot}</span>
+      ${isTaken?'':`<button onclick="removeSlot('${slot}')" style="background:none;border:none;cursor:pointer;color:#D85A30;font-size:14px;padding:0 0 0 4px;line-height:1">×</button>`}
+    </div>`;
+  }
+  html += `</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <input id="new-slot" type="text" placeholder="Ex. 11h00" style="width:120px" />
+      <button onclick="addSlot()" style="padding:6px 14px;border:1px solid #ccc;border-radius:8px;background:transparent;cursor:pointer;font-size:13px">+ Ajouter</button>
+    </div>
+  </div>`;
+
+  html += `<div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem">
+      <h2 style="margin-bottom:0">Liste des entretiens</h2>
+      ${total>0?`<button onclick="exportCSV()" style="padding:5px 12px;border:1px solid #ccc;border-radius:8px;background:transparent;cursor:pointer;font-size:12px;color:#666">Exporter CSV</button>`:''}
+    </div>
+    <div class="filter-row">
+      <button class="filter-chip${state.filter==='all'?' active':''}" onclick="setFilter('all')">Tous (${total})</button>
+      <button class="filter-chip${state.filter==='pending'?' active':''}" onclick="setFilter('pending')">À faire (${total-done})</button>
+      <button class="filter-chip${state.filter==='done'?' active':''}" onclick="setFilter('done')">Faits (${done})</button>
+      <button class="filter-chip${state.filter==='questions'?' active':''}" onclick="setFilter('questions')">Ont des questions (${withQ})</button>
+    </div>`;
+
+  const sorted = [...state.bookings].sort((a,b)=>a.slot.localeCompare(b.slot));
+  const filtered = sorted.filter(b => {
+    if (state.filter==='pending') return !b.done;
+    if (state.filter==='done') return b.done;
+    if (state.filter==='questions') return b.questions&&b.questions.length;
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    html += `<div class="empty">Aucun entretien dans cette catégorie.</div>`;
+  } else {
+    for (const b of filtered) {
+      const av = avatarColor(b.name);
+      html += `<div class="booking-card">
+        <div class="booking-header">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div style="width:34px;height:34px;border-radius:50%;background:${av.bg};color:${av.color};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500">${getInitials(b.name)}</div>
+            <div>
+              <div class="booking-name">${b.name}</div>
+              <div style="font-size:11px;color:#888">${new Date(b.ts).toLocaleDateString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="booking-time${b.done?' done-badge':''}">${b.slot}</span>
+            <button class="btn-small${b.done?' done':''}" onclick="toggleDone('${b.id}')">${b.done?'Refaire':'Marquer fait'}</button>
+            <button class="btn-danger-sm" onclick="deleteBooking('${b.id}')">×</button>
+          </div>
+        </div>`;
+
+      if (b.questions && b.questions.length) {
+        html += `<div style="margin:8px 0 6px;padding:.5rem .75rem;background:#f5f5f2;border-radius:8px">
+          <div style="font-size:11px;font-weight:500;color:#888;margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">Questions de l'étudiant</div>`;
+        for (const q of b.questions) html += `<div class="question-item">${q}</div>`;
+        html += `</div>`;
+      } else {
+        html += `<div style="font-size:12px;color:#bbb;margin-top:6px">Pas de questions renseignées.</div>`;
+      }
+
+      html += `<div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+        <input class="note-input" id="note-${b.id}" type="text" placeholder="Note personnelle (prof)..." value="${b.note||''}" />
+        <button class="btn-small" onclick="saveNote('${b.id}')">Sauver</button>
+      </div></div>`;
+    }
+  }
+  html += `</div>`;
+
+  if (total > 0) {
+    html += `<div style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid #eee">
+      <button onclick="confirmResetAll()" style="font-size:12px;color:#993C1D;background:none;border:1px solid #F0997B;border-radius:8px;padding:6px 14px;cursor:pointer">Réinitialiser toutes les réservations</button>
+      ${state.confirmDelete==='all'?`<span style="font-size:12px;margin-left:10px;color:#888">Confirmer ? <button onclick="resetAll()" style="color:#993C1D;background:none;border:none;cursor:pointer;font-size:12px;text-decoration:underline">Oui, tout effacer</button></span>`:''}
+    </div>`;
+  }
+
+  return html;
+}
+
+function switchView(v) { state.view=v; state.msg=null; render(); }
+function selectSlot(s) { state.selectedSlot = state.selectedSlot===s?null:s; render(); }
+function setFilter(f) { state.filter=f; render(); }
+
+function submitBooking() {
+  const name = document.getElementById('inp-name').value.trim();
+  const qRaw = document.getElementById('inp-questions').value.trim();
+  if (!name) { state.msg={type:'error',text:"Merci d'entrer ton prénom et nom."}; render(); return; }
+  if (!state.selectedSlot) { state.msg={type:'error',text:'Choisis un créneau.'}; render(); return; }
+  const questions = qRaw ? qRaw.split('\n').map(q=>q.trim()).filter(q=>q) : [];
+  const booking = { id: Date.now().toString(36)+Math.random().toString(36).slice(2,5), name, slot: state.selectedSlot, questions, ts: Date.now(), done: false, note: '' };
+  state.bookings.push(booking);
+  state.selectedSlot = null;
+  state.msg = {type:'success', text:`Réservé ! Ton entretien est à ${booking.slot}, ${booking.name}.`};
+  saveBookings();
+  render();
+}
+
+function toggleDone(id) {
+  const b = state.bookings.find(x=>x.id===id);
+  if (b) { b.done=!b.done; saveBookings(); render(); }
+}
+
+function deleteBooking(id) {
+  state.bookings = state.bookings.filter(x=>x.id!==id);
+  saveBookings(); render();
+}
+
+function saveNote(id) {
+  const el = document.getElementById('note-'+id);
+  if (!el) return;
+  const b = state.bookings.find(x=>x.id===id);
+  if (b) { b.note=el.value; saveBookings(); }
+}
+
+function addSlot() {
+  const el = document.getElementById('new-slot');
+  const v = el.value.trim();
+  if (!v) return;
+  if (!state.slots.includes(v)) { state.slots.push(v); state.slots.sort(); saveSlots(); }
+  el.value=''; render();
+}
+
+function removeSlot(s) {
+  if (state.bookings.some(b=>b.slot===s)) return;
+  state.slots = state.slots.filter(x=>x!==s);
+  saveSlots(); render();
+}
+
+function confirmResetAll() { state.confirmDelete='all'; render(); }
+function resetAll() { state.bookings=[]; state.confirmDelete=null; saveBookings(); render(); }
+
+function exportCSV() {
+  const rows = [['Créneau','Nom','Questions','Fait','Note']];
+  const sorted = [...state.bookings].sort((a,b)=>a.slot.localeCompare(b.slot));
+  for (const b of sorted) {
+    rows.push([b.slot, b.name, (b.questions||[]).join(' | '), b.done?'Oui':'Non', b.note||'']);
+  }
+  const csv = rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download='entretiens_pfe.csv';
+  a.click();
+}
+
+loadData();
+</script>
+</body>
+</html>
